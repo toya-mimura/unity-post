@@ -34,6 +34,7 @@
 
 ## 1. Unity に入れる
 - 想定環境：Unity 2022.3 / Unity 6、Windows スタンドアロン
+  - Android（apk）で使う場合は、設定を cf-unity-hub から読む形にしてください（[手順5.5「Android（スマホ）で使う場合」](#androidスマホで使う場合)）
 
 1. `Unity-post` フォルダごと `Assets/` に入れる。
 2. **Newtonsoft JSON を入れる**：
@@ -173,6 +174,22 @@
 
 > ローカルの `petpost_config.json` が残っていると、そちらが優先されます。Workers 側の設定を試したいときは、ファイルを別名に変えるか、PetPostRemoteConfig の `Ignore Local File` をオンにしてください。
 > ローカルで Bluesky を直接受信しているあいだは、Hub から届く Bluesky イベントは自動で捨てられます（二重反応の防止）。
+
+### Android（スマホ）で使う場合
+
+Android では `petpost_config.json` を端末に置くのが難しい（Android 11 以降は `Android/data/` を他のアプリから触りにくく、ダウンロードフォルダのファイルもアプリから直接は読めない）ため、**この手順（Workers から読む）を使ってください**。コードの変更は不要です。
+
+- 端末にローカルの json が無いので、`PetPostRemoteConfig` があれば自動で Workers から取得します
+- Android には環境変数が無いので、Service Token は **インスペクターに書く** 形になります（ビルドした APK に含まれます）
+  - スマホ専用の Service Token を作る（例：`xperia`）。PC 用とは分ける
+  - APK は配布しない。端末をなくしたら、その Service Token だけ Zero Trust で削除する
+  - Service Token を書いたシーンは公開リポジトリにコミットしない（Android 用シーンを分ける、コミット前に値を消す など）
+- ビルド設定のおすすめ：
+  - Scripting Backend：**IL2CPP**、Target Architectures：**ARM64**
+  - Internet Access：**Require**
+  - `HubPetEventSource` はリフレクションで cf-unity-hub につなぐため、Managed Stripping Level を上げてつながらなくなった場合は、`link.xml` で cf-unity-hub のアセンブリを保持する
+- アプリが裏に回る・画面が消えると接続が切れます（復帰すれば自動で再接続）。表示中にスリープさせたくない場合は `Screen.sleepTimeout = SleepTimeout.NeverSleep;` を設定
+- デバッグパネルの「フォルダを開く」は Android では動きません。文字が小さいときは `uiScale` を上げてください
 
 ## 6. 動作確認
 
